@@ -5,6 +5,7 @@ from app.database import Base
 
 
 class Category(Base):
+    """Модель категории товаров."""
     __tablename__ = 'categories'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -29,6 +30,6 @@ class Category(Base):
     )
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     from sqlalchemy.schema import CreateTable
     print(CreateTable(Category.__table__))

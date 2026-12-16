@@ -12,10 +12,13 @@ from app.models.categories import Category as CategoryModel
 from app.models.products import Product as ProductModel
 from app.models.reviews import Reviews as ReviewModel
 from app.models.users import User as UserModel
-from app.schemas import (
-    Product as ProductSchema, ProductList, ProductListFilter,
-    ProductCreate, ReviewSchema
+from app.schemas.products import (
+    Product as ProductSchema,
+    ProductList,
+    ProductListFilter,
+    ProductCreate,
 )
+from app.schemas.reviews import ReviewSchema
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -67,7 +70,7 @@ async def get_all_products(
     request: ProductListFilter = Depends(),
     db: AsyncSession = Depends(get_async_db)
 ):
-    """Возвращает список всех товаров."""
+    """Возвращает страницу товаров с учётом заданных фильтров."""
     if (
         request.min_price is not None
         and request.max_price is not None
@@ -155,7 +158,7 @@ async def create_product(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_seller)
 ):
-    """Создаёт новый товар."""
+    """Создаёт товар и сохраняет его изображение, если оно передано."""
     category = await db.scalars(select(CategoryModel).where(
         CategoryModel.id == product.category_id,
         CategoryModel.is_active.is_(True)
@@ -188,7 +191,7 @@ async def get_products_by_category(
     category_id: int,
     db: AsyncSession = Depends(get_async_db)
 ):
-    """Возвращает список товаров в указанной категории по её ID."""
+    """Возвращает активные товары выбранной категории."""
     category = await db.scalars(select(CategoryModel).where(
         CategoryModel.id == category_id,
         CategoryModel.is_active.is_(True)
@@ -216,7 +219,7 @@ async def get_product(
     product_id: int,
     db: AsyncSession = Depends(get_async_db)
 ):
-    """Возвращает детальную информацию о товаре по его ID."""
+    """Возвращает данные активного товара по его идентификатору."""
     product = await db.scalars(select(ProductModel).where(
         ProductModel.id == product_id,
         ProductModel.is_active.is_(True)
@@ -253,9 +256,7 @@ async def update_product(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_seller)
 ):
-    """
-    Обновляет товар по его ID.
-    """
+    """Обновляет товар и при необходимости заменяет его изображение."""
     product_db = await db.scalars(select(ProductModel).where(
         ProductModel.id == product_id,
         ProductModel.is_active.is_(True)
@@ -306,9 +307,7 @@ async def delete_product(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_seller)
 ):
-    """
-    Удаляет товар по его ID.
-    """
+    """Деактивирует товар и удаляет связанное изображение."""
     product_db = await db.scalars(select(ProductModel).where(
         ProductModel.id == product_id,
         ProductModel.is_active.is_(True)
@@ -343,7 +342,7 @@ async def get_review(
     product_id: int,
     db: AsyncSession = Depends(get_async_db)
 ):
-    """Показывает отзывы на конкретный продукт."""
+    """Возвращает активные отзывы о товаре."""
     product = await db.scalars(select(ProductModel).where(
         ProductModel.id == product_id,
         ProductModel.is_active.is_(True)

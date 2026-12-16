@@ -31,6 +31,7 @@ YANDEX_IP_LIST: tuple[str, ...] = (
 
 
 def is_ip_allowed(ip: str | None) -> bool:
+    """Проверяет, входит ли IP-адрес в список разрешённых адресов."""
     if ip is None:
         return False
     try:
@@ -39,7 +40,7 @@ def is_ip_allowed(ip: str | None) -> bool:
         return False
 
     for mask in YANDEX_IP_LIST:
-        if "/" in mask:
+        if '/' in mask:
             if address in ipaddress.ip_network(mask, strict=False):
                 return True
         else:
@@ -49,25 +50,33 @@ def is_ip_allowed(ip: str | None) -> bool:
 
 
 def _extract_client_ip(request: Request) -> str | None:
-    forwarded_for = request.headers.get("x-forwarded-for")
+    """Получает IP-адрес клиента из запроса."""
+    forwarded_for = request.headers.get('x-forwarded-for')
     if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+        return forwarded_for.split(',')[0].strip()
     return request.client.host if request.client else None
 
 
-@payment_router.post("/yookassa/webhook", status_code=status.HTTP_200_OK)
+@payment_router.post('/yookassa/webhook', status_code=status.HTTP_200_OK)
 async def yookassa_webhook(
         request: Request,
         db: AsyncSession = Depends(get_async_db),
 ):
+    """Обрабатывает уведомление об оплате от ЮKassa."""
     client_ip = _extract_client_ip(request)
     if not is_ip_allowed(client_ip):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="IP not allowed")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='IP not allowed',
+        )
 
     try:
         payload = await request.json()
     except json.JSONDecodeError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid JSON: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'Invalid JSON: {exc}',
+        )
 
     try:
         notification = WebhookNotification(payload)
@@ -78,7 +87,7 @@ async def yookassa_webhook(
     payment = notification.object
 
     if not payment.id:
-        raise HTTPException(status_code=400, detail="Missing payment id")
+        raise HTTPException(status_code=400, detail='Missing payment id')
 
     result = await db.scalars(
         select(OrderModel).where(OrderModel.payment_id == payment.id)
@@ -86,18 +95,18 @@ async def yookassa_webhook(
     order = result.first()
 
     if order is None:
-        raise HTTPException(status_code=503, detail="Order is not ready")
+        raise HTTPException(status_code=503, detail='Order is not ready')
 
-    if order.status != "pending":
-        return {"status": "ignored"}
+    if order.status != 'pending':
+        return {'status': 'ignored'}
 
-    if payment.status == "succeeded":
-        order.status = "paid"
+    if payment.status == 'succeeded':
+        order.status = 'paid'
         order.paid_at = datetime.now(timezone.utc)
-    elif payment.status == "canceled":
-        order.status = "canceled"
+    elif payment.status == 'canceled':
+        order.status = 'canceled'
     else:
-        return {"status": "ignored"}
+        return {'status': 'ignored'}
 
     await db.commit()
-    return {"status": "ok"}
+    return {'status': 'ok'}

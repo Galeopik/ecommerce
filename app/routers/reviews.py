@@ -8,7 +8,7 @@ from app.db_depends import get_async_db
 from app.models.products import Product as ProductModel
 from app.models.reviews import Reviews as ReviewModel
 from app.models.users import User as UserModel
-from app.schemas import ReviewCreate, ReviewSchema
+from app.schemas.reviews import ReviewCreate, ReviewSchema
 
 review_router = APIRouter(
     prefix='/reviews',
@@ -17,7 +17,7 @@ review_router = APIRouter(
 
 
 async def update_product_rating(db: AsyncSession, product_id: int):
-    """Вспомогательная функция для расчета среднего рейтинга."""
+    """Пересчитывает рейтинг товара по активным отзывам."""
     result = await db.execute(
         select(func.avg(ReviewModel.grade)).where(
             ReviewModel.product_id == product_id,
@@ -36,7 +36,7 @@ async def update_product_rating(db: AsyncSession, product_id: int):
     status_code=status.HTTP_200_OK
 )
 async def read_all_reviews(db: AsyncSession = Depends(get_async_db)):
-    """Показывает список всех отзывов."""
+    """Возвращает список активных отзывов."""
     reviews = await db.scalars(select(ReviewModel).where(
         ReviewModel.is_active.is_(True)
     ))
@@ -54,7 +54,7 @@ async def create_review(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_buyer)
 ):
-    """Создает новый отзыв."""
+    """Создаёт отзыв и обновляет рейтинг товара."""
 
     product = await db.scalars(
         select(ProductModel).where(
@@ -66,7 +66,7 @@ async def create_review(
     if product is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Продукт не найден",
+            detail='Продукт не найден',
         )
     db_review = ReviewModel(
         product_id=product.id,
@@ -90,7 +90,7 @@ async def delete_review(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_user)
 ):
-    """Удаляет отзыв по его ID."""
+    """Деактивирует отзыв и обновляет рейтинг товара."""
     review = await db.scalars(select(ReviewModel).where(
         ReviewModel.id == review_id, ReviewModel.is_active.is_(True)
     ))

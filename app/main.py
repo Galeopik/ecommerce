@@ -13,15 +13,15 @@ from app.routers.orders import order_router
 from app.routers.payments import payment_router
 
 logger.add(
-    "info.log",
-    format="Log: [{extra[log_id]}:{time} - {level} - {message}]",
-    level="INFO",
+    'info.log',
+    format='Log: [{extra[log_id]}:{time} - {level} - {message}]',
+    level='INFO',
     enqueue=True
 )
 app = FastAPI(title='Интернет-магазин')
 
 
-@app.middleware("http")
+@app.middleware('http')
 async def log_middleware(request: Request, call_next):
     log_id = str(uuid4())
     with logger.contextualize(log_id=log_id):
@@ -33,7 +33,7 @@ async def log_middleware(request: Request, call_next):
                 logger.info('Successfully accessed ' + request.url.path)
         except Exception as ex:
             logger.error(f"Request to {request.url.path} failed: {ex}")
-            response = JSONResponse(content={"success": False}, status_code=500)
+            response = JSONResponse(content={'success': False}, status_code=500)
         return response
 
 app.include_router(categories_router)

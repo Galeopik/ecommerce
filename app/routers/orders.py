@@ -10,18 +10,23 @@ from app.db_depends import get_async_db
 from app.models.cart_items import CartItem as CartItemModel
 from app.models.orders import Order as OrderModel, OrderItem as OrderItemModel
 from app.models.users import User as UserModel
-from app.schemas import Order as OrderSchema, OrderList, OrderCheckoutResponse
+from app.schemas.orders import (
+    Order as OrderSchema,
+    OrderList,
+    OrderCheckoutResponse,
+)
 from app.payments import create_yookassa_payment
 
 order_router = APIRouter(
-    prefix="/orders",
-    tags=["orders"],
+    prefix='/orders',
+    tags=['orders'],
 )
 
 
 async def _load_order_with_items(
     db: AsyncSession, order_id: int
 ) -> OrderModel | None:
+    """Загружает заказ вместе с его позициями."""
     result = await db.scalars(
         select(OrderModel)
         .options(
@@ -45,10 +50,7 @@ async def checkout_order(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_user),
 ):
-    """
-    Создаёт заказ на основе текущей корзины пользователя.
-    Сохраняет позиции заказа, вычитает остатки и очищает корзину.
-    """
+    """Создаёт заказ и подготавливает его к оплате."""
     cart_result = await db.scalars(
         select(CartItemModel)
         .options(selectinload(CartItemModel.product))
@@ -111,7 +113,7 @@ async def checkout_order(
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Не удалось инициировать оплату",
+            detail='Не удалось инициировать оплату',
         ) from exc
 
     order.payment_id = payment_info.get('id')
@@ -140,9 +142,7 @@ async def list_orders(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_user)
 ):
-    """
-    Возвращает заказы текущего пользователя с простой пагинацией.
-    """
+    """Возвращает список заказов текущего пользователя."""
     total = await db.scalar(select(func.count(OrderModel.id)).where(
         OrderModel.user_id == current_user.id
     ))
@@ -165,9 +165,7 @@ async def get_order(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_user)
 ):
-    """
-    Возвращает детальную информацию по заказу.
-    """
+    """Возвращает заказ по его идентификатору."""
     order = await _load_order_with_items(db, order_id)
     if not order or order.user_id != current_user.id:
         raise HTTPException(
@@ -183,6 +181,7 @@ async def get_order_status(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(get_current_user)
 ) -> dict:
+    """Возвращает статус заказа."""
     order = await _load_order_with_items(db, order_id)
     if not order or order.user_id != current_user.id:
         raise HTTPException(

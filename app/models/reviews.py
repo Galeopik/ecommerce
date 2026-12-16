@@ -7,6 +7,7 @@ from app.database import Base
 
 
 class Reviews(Base):
+    """Модель отзыва о товаре."""
     __tablename__ = 'reviews'
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'),
@@ -24,6 +25,7 @@ class Reviews(Base):
 
     @validates('grade')
     def validate_grade(self, key: str, value):
+        """Проверяет, что оценка находится в диапазоне от 1 до 5."""
         if value <= 0 or value > 5:
             raise ValueError('Оценка может быть лишь от 1 до 5')
         return value

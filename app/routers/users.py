@@ -9,9 +9,9 @@ from app.auth import (create_access_token, create_refresh_token, hash_password,
 from app.config import ALGORITHM, SECRET_KEY
 from app.db_depends import get_async_db
 from app.models.users import User as UserModel
-from app.schemas import RefreshTokenRequest
-from app.schemas import User as UserSchema
-from app.schemas import UserCreate
+from app.schemas.user import RefreshTokenRequest
+from app.schemas.user import User as UserSchema
+from app.schemas.user import UserCreate
 
 user_router = APIRouter(prefix='/users', tags=['users'])
 
@@ -25,6 +25,7 @@ async def create_user(
     user: UserCreate,
     db: AsyncSession = Depends(get_async_db)
 ):
+    """Создаёт учётную запись пользователя."""
     result = await db.scalars(select(UserModel).where(
         UserModel.email == user.email
     ))
@@ -49,6 +50,7 @@ async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_async_db)
 ):
+    """Проверяет учётные данные и выдаёт токены доступа."""
     result = await db.scalars(select(UserModel).where(
         UserModel.email == form_data.username,
         UserModel.is_active.is_(True)
@@ -80,6 +82,7 @@ async def refresh_token(
     body: RefreshTokenRequest,
     db: AsyncSession = Depends(get_async_db)
 ):
+    """Обновляет токен обновления пользователя."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail='Could not validate refresh token',
@@ -130,6 +133,7 @@ async def new_access_token(
     body: RefreshTokenRequest,
     db: AsyncSession = Depends(get_async_db)
 ):
+    """Создаёт новый токен доступа по токену обновления."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail='Could not validate access token',

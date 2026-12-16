@@ -7,6 +7,7 @@ from app.database import Base
 
 
 class CartItem(Base):
+    """Модель позиции корзины."""
     __tablename__ = 'cart_items'
 
     __table_args__ = (
@@ -35,4 +36,6 @@ class CartItem(Base):
     )
 
     user: Mapped['User'] = relationship('User', back_populates='cart_items')
-    product: Mapped['Product'] = relationship('Product', back_populates='cart_items')
+    product: Mapped['Product'] = relationship(
+        'Product', back_populates='cart_items'
+    )

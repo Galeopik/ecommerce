@@ -6,8 +6,8 @@ from app.auth import is_admin
 from app.db_depends import get_async_db
 from app.models.categories import Category as CategoryModel
 from app.models.users import User as UserModel
-from app.schemas import Category as CategorySchema
-from app.schemas import CategoryCreate
+from app.schemas.categories import Category as CategorySchema
+from app.schemas.categories import CategoryCreate
 
 categories_router = APIRouter(
     prefix='/categories',
@@ -21,7 +21,7 @@ categories_router = APIRouter(
     status_code=status.HTTP_200_OK
 )
 async def get_all_categories(db: AsyncSession = Depends(get_async_db)):
-    """Возвращает список всех категорий товаров."""
+    """Возвращает список активных категорий товаров."""
     categories = await db.scalars(select(CategoryModel).where(
         CategoryModel.is_active.is_(True)
     ))
@@ -38,7 +38,7 @@ async def create_category(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(is_admin)
 ):
-    """Создаёт новую категорию."""
+    """Создаёт категорию товаров."""
     if category.parent_id is not None:
         result = await db.scalars(select(CategoryModel).where(
             CategoryModel.id == category.parent_id,
@@ -66,7 +66,7 @@ async def update_category(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(is_admin)
 ):
-    """Обновляет категорию по её ID."""
+    """Обновляет данные категории."""
     result = await db.scalars(select(CategoryModel).where(
         CategoryModel.id == category_id, CategoryModel.is_active.is_(True)
     ))
@@ -103,7 +103,7 @@ async def delete_category(
     db: AsyncSession = Depends(get_async_db),
     current_user: UserModel = Depends(is_admin)
 ):
-    """Удаляет категорию по её ID."""
+    """Деактивирует категорию товаров."""
     category = await db.scalars(select(CategoryModel).where(
         CategoryModel.id == category_id, CategoryModel.is_active.is_(True)
     ))

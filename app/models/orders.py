@@ -8,6 +8,7 @@ from app.database import Base
 
 
 class Order(Base):
+    """Модель заказа."""
     __tablename__ = 'orders'
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -28,13 +29,14 @@ class Order(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), onupdate=func.now(), nullable=True
     )
-    user: Mapped['User'] = relationship('User', back_populates="orders")
+    user: Mapped['User'] = relationship('User', back_populates='orders')
     items: Mapped[list['OrderItem']] = relationship(
         'OrderItem', back_populates='order', cascade='all, delete-orphan'
     )
 
 
 class OrderItem(Base):
+    """Модель позиции заказа."""
     __tablename__ = 'order_items'
 
     id: Mapped[int] = mapped_column(primary_key=True)
